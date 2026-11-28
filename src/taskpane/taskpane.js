@@ -19,6 +19,8 @@ Office.onReady((info) => {
     document.getElementById("app-body").style.display = "flex";
     document.getElementById("run").onclick = run;
     document.getElementById("grade-button").addEventListener("click", showGradeSelect);
+    document.getElementById("recheck-button").addEventListener("click", recheck);
+    document.getElementById("replace-button").addEventListener("click", replaceText);
     document.querySelectorAll(".grade-option").forEach((button) => {
     button.addEventListener("click", () => {
         targetGrade = Number(button.dataset.grade);
@@ -28,7 +30,8 @@ Office.onReady((info) => {
 
         document.getElementById("grade-area").style.display = "none";
       });
-  });
+    });
+
   }
 });
 
@@ -80,4 +83,64 @@ export async function run() {
   }).join("");
 
   kanjiOutput.innerHTML = markedText;
+}
+
+// 編集した文章を再チェックする
+function recheck() {
+  const kanjiOutput = document.getElementById("kanji-result");
+
+  // 編集後の文章を取得
+  const text = kanjiOutput.innerText;
+
+  // 取得した文章をselected-textに移す
+  document.getElementById("selected-text").innerText = text;
+
+  // 既存の漢字チェック処理を実行
+  run();
+}
+
+// 編集した文章をWord本文に反映する
+async function replaceText() {
+  const kanjiOutput = document.getElementById("kanji-result");
+
+  // 編集後の文章を取得
+  const text = kanjiOutput.innerText;
+
+  if (text.trim() === "") {
+    showMessage("文章を入力してください。");
+    return;
+  }
+
+  try {
+    await Word.run(async (context) => {
+      // 最初に右クリックで選択した範囲を取得
+      const contentControls =
+        context.document.contentControls.getByTag("MikanjiCheckerTarget");
+
+      contentControls.load("items");
+      await context.sync();
+
+      if (contentControls.items.length === 0) {
+        throw new Error("置き換え対象の文章が見つかりません。");
+      }
+
+      // 最初の選択範囲を編集後の文章に置き換える
+      contentControls.items[0].insertText(
+        text,
+        Word.InsertLocation.replace
+      );
+
+      await context.sync();
+    });
+
+    showMessage("Word本文に反映しました。");
+
+  } catch (error) {
+    console.error("Word本文の置き換えに失敗しました:", error);
+    showMessage("置き換えに失敗しました：" + error.message);
+  }
+}
+
+function showMessage(message) {
+  document.getElementById("status-message").textContent = message;
 }
