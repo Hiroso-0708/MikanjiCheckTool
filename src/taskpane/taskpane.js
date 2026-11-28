@@ -29,10 +29,6 @@ Office.onReady((info) => {
         document.getElementById("grade-area").style.display = "none";
       });
   });
-    document.getElementById("target-grade").addEventListener("change", () => {
-      const gradeArea = document.getElementId("grade-area");
-      gradeArea.style.display = "none";
-    });
   }
 });
 
@@ -46,50 +42,42 @@ function showGradeSelect() {
 
 // Wordに対して処理を実行する
 export async function run() {
-  return Word.run(async (context) => {
-    // Wordで選択されている範囲を取得する
-    const selection = context.document.getSelection();
-    
+  const output = document.getElementById("selected-text");
+  const kanjiOutput = document.getElementById("kanji-result");
 
-    // 選択範囲の文字列を読み込む
-    selection.load("text");
+  const text = output.innerText;
 
-    // Wordとの通信を実行
-    await context.sync();
+  if (text.trim() === "") {
+    kanjiOutput.textContent = "文章を入力してください。";
+    return;
+  }
 
-    // 取得した文書をHTMLに表示
-    const output = document.getElementById("selected-text");
-    const kanjiOutput = document.getElementById("kanji-result");
-    if(selection.text.trim() === "") {
-      output.textContent = "文章が表示されていません。";
-      kanjiOutput.textContent = "文章が選択されていません。"
-      return;
-    }else{
-      output.textContent = selection.text;
+  const markedText = [...text].map((char) => {
+    const escapedChar = char
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;");
+
+    // 漢字以外はそのまま表示
+    if (!/\p{Script=Han}/u.test(char)) {
+      return escapedChar;
     }
 
-    // 選択した文章から漢字を抽出する
-    const kanjiList = selection.text.match(/\p{Script=Han}/gu) ?? [];
+    const data = kanjiData[char];
 
-    // 重複する漢字を取り除く
-    const uniqueKanji = [...new Set(kanjiList)];
+    // 学年未選択、またはJSONに登録されていない漢字
+    if (targetGrade === null || !data) {
+      return `<span class="unlearned">${escapedChar}</span>`;
+    }
 
-    // 未習漢字を判定する
-    const unlearnedKanji = uniqueKanji.filter((kanji) => {
-      const data = kanjiData[kanji];
+    // 選択した学年より上で習う漢字
+    if (Number(data.grade) > targetGrade) {
+      return `<span class="unlearned">${escapedChar}</span>`;
+    }
 
-      return data && data.grade > targetGrade;
-    });
+    // 選択した学年までに習う漢字
+    return escapedChar;
+  }).join("");
 
-    const markedText = [...selection.text].map((char) => {
-      if (unlearnedKanji.includes(char)) {
-        return `<span class="unlearned">${char}</span>`;
-      }
-
-      return char;
-    }).join("");
-    
-    console.log(markedText);
-    kanjiOutput.innerHTML = markedText;
-  });
+  kanjiOutput.innerHTML = markedText;
 }

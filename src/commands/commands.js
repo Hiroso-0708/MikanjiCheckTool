@@ -1,35 +1,44 @@
-/*
- * Copyright (c) Microsoft Corporation. All rights reserved. Licensed under the MIT license.
- * See LICENSE in the project root for license information.
- */
 
-/* global Office */
+/* global Office, Word */
 
 Office.onReady(() => {
-  // If needed, Office.js is ready to be called.
 });
 
-/**
- * Shows a notification when the add-in command is executed.
- * @param event {Office.AddinCommands.Event}
- */
-function action(event) {
-  const message = {
-    type: Office.MailboxEnums.ItemNotificationMessageType.InformationalMessage,
-    message: "Performed action.",
-    icon: "Icon.80x80",
-    persistent: true,
-  };
+// Wordで選択した文章を取得する
+async function getSelectedText(event) {
+  const output = document.getElementById("selected-text");
 
-  // Show a notification message.
-  Office.context.mailbox.item.notificationMessages.replaceAsync(
-    "ActionPerformanceNotification",
-    message
-  );
+  try {
+    // 処理が呼び出されたか確認する
+    if (output) {
+      output.textContent = "右クリックメニューが実行されました。文章を取得中...";
+    }
 
-  // Be sure to indicate when the add-in command function is complete.
-  event.completed();
+    // Wordから選択範囲を取得する
+    const selectedText = await Word.run(async (context) => {
+      const selection = context.document.getSelection();
+
+      selection.load("text");
+      await context.sync();
+
+      return selection.text;
+    });
+
+    // 作業ウィンドウに文章を表示する
+    if (output) {
+      output.textContent = selectedText || "選択した文章が取得できませんでした。";
+    }
+
+  } catch (error) {
+    console.error("文章の取得に失敗しました:", error);
+
+    if (output) {
+      output.textContent = "エラー：" + error.message;
+    }
+
+  } finally {
+    event.completed();
+  }
 }
 
-// Register the function with Office.
-Office.actions.associate("action", action);
+Office.actions.associate("getSelectedText", getSelectedText);
