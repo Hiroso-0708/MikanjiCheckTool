@@ -82,3 +82,57 @@ b {
 .unlearned {
     background-color: #FFF2B2;
 }
+
+/* 学年選択ボタン */
+.grade-select {
+    position: relative;
+    display: inline-block;
+}
+
+#grade-button {
+  cursor: pointer;
+}
+
+#grade-area {
+    display: none;
+    position: absolute;
+    top: 100%;
+    left: 0;
+    width: 100%;
+    background-color: white;
+    border: 1px solid #ccc;
+    border-radius: 4px;
+    z-index: 10;
+}
+
+.grade-option {
+    display: block;
+    width: 100%;
+    padding: 8px;
+    border: none;
+    background-color: white;
+    text-align: left;
+    cursor: pointer;
+}
+
+.grade-option:hover {
+    background-color: #f0f0f0;
+}
+
+.text-container {
+    width: 100%;
+    max-width: 400px;
+    box-sizing: border-box;
+    align-self: stretch;
+    min-width: 0;
+}
+
+#selected-text,
+#kanji-result {
+    width: 100%;
+    height: 150px;
+    border: 1px solid #D6D6D6;
+    border-radius: 5px;
+    display: block;
+    padding: 10px;
+}

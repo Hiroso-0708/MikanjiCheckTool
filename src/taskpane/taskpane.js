@@ -8,6 +8,9 @@
 // jsonをkanjiDataとして読み込む
 import kanjiData from "./kanji_data.json"
 
+// 選択された学年の初期値
+let targetGrade = null;
+
 // Wordの起動を待つ
 Office.onReady((info) => {
   if (info.host === Office.HostType.Word) {
@@ -15,8 +18,31 @@ Office.onReady((info) => {
     document.getElementById("sideload-msg").style.display = "none";
     document.getElementById("app-body").style.display = "flex";
     document.getElementById("run").onclick = run;
+    document.getElementById("grade-button").addEventListener("click", showGradeSelect);
+    document.querySelectorAll(".grade-option").forEach((button) => {
+    button.addEventListener("click", () => {
+        targetGrade = Number(button.dataset.grade);
+
+        document.getElementById("grade-button").textContent =
+            button.textContent + " ▼";
+
+        document.getElementById("grade-area").style.display = "none";
+      });
+  });
+    document.getElementById("target-grade").addEventListener("change", () => {
+      const gradeArea = document.getElementId("grade-area");
+      gradeArea.style.display = "none";
+    });
   }
 });
+
+// 学年選択関数
+function showGradeSelect() {
+    const gradeArea = document.getElementById("grade-area");
+
+    gradeArea.style.display =
+      gradeArea.style.display === "none" ? "block" : "none";
+}
 
 // Wordに対して処理を実行する
 export async function run() {
@@ -48,8 +74,7 @@ export async function run() {
     // 重複する漢字を取り除く
     const uniqueKanji = [...new Set(kanjiList)];
 
-    const targetGrade = 2;
-    // 未習漢字を判定する（仮に2年生まで）
+    // 未習漢字を判定する
     const unlearnedKanji = uniqueKanji.filter((kanji) => {
       const data = kanjiData[kanji];
 
