@@ -17,7 +17,7 @@ async function getHttpsOptions() {
   };
 }
 
-module.exports = async (env, options) => {
+module.exports = async (env = {}, options = {}) => {
   const dev = options.mode === "development";
 
   const config = {
